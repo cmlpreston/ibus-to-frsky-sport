@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <driver/uart.h>
 
 namespace {
 
@@ -257,6 +258,11 @@ void setup() {
   delay(800);
 
   ibus.begin(kIbusBaud, SERIAL_8N1, kIbusRx, kIbusTx, false);
+  // The recommended two-NPN interface inverts both paths. Inverting UART1's
+  // RX and TX internally restores ordinary, non-inverted i-BUS bytes while
+  // keeping every ESP32-C3 pin safely on the 3.3 V side of the interface.
+  ESP_ERROR_CHECK(uart_set_line_inverse(
+      UART_NUM_1, UART_SIGNAL_RXD_INV | UART_SIGNAL_TXD_INV));
   sport.begin(kSportBaud, SERIAL_8N1, kSportRx, kSportTx, true);
   pinMode(kSportTx, INPUT);
 

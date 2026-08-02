@@ -53,6 +53,55 @@ protected one-wire interface. That interface must provide voltage protection,
 prevent contention, and release the telemetry line whenever the C3 is not
 transmitting.
 
+## Recommended i-BUS electrical interface
+
+A series resistor by itself does not provide dependable level conversion. The
+firmware is configured for the following two-NPN-transistor interface, which
+keeps both C3 pins at 3.3 V logic levels:
+
+```text
+                        CPD02 V+ (4.0-8.4 V)
+                                  │
+                                4.7k
+                                  │
+CPD02 signal ─────────────────────●──────── collector Q1
+                                  │                    emitter ── GND
+                                  │
+                                 22k
+                                  │
+                               base Q2
+                                  │
+                           emitter Q2 ── GND
+                                  │
+                       collector Q2 ───── D7 / GPIO20 (i-BUS RX)
+                                  │
+                                 10k
+                                  │
+                                 3V3
+
+D6 / GPIO21 (i-BUS TX) ── 4.7k ── base Q1
+                                      │
+                                    100k
+                                      │
+                                     GND
+```
+
+Q1 and Q2 can be common small-signal NPN transistors such as a **2N3904**,
+**BC547**, or **2N2222**. Be careful: their physical pin orders differ between
+parts and manufacturers.
+
+- Q1 is an open-collector transmitter: it can pull the i-BUS line low but
+  releases it at all other times.
+- Q2 translates the incoming bus level to a 0-3.3 V receive signal.
+- The 4.7 kΩ pull-up establishes a defined idle-high i-BUS line.
+- All grounds must be connected together.
+- The transistor stages invert both directions, so the firmware applies RX and
+  TX inversion inside ESP32-C3 UART1.
+
+If the powered CPD02 already provides a strong internal signal-line pull-up, the
+external 4.7 kΩ pull-up may prove unnecessary. Retain it for the first bench
+build unless measurement shows an unexpectedly low effective resistance.
+
 ## Build
 
 Install [PlatformIO](https://platformio.org/), then run:
@@ -126,4 +175,3 @@ results are welcome.
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
-
